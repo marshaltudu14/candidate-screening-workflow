@@ -1,0 +1,105 @@
+# internal: no route out. edge: reaches the host and the internet.
+x-app: &app
+  image: screening-backend
+  environment: &env
+    # A role that reads and writes rows only; `migrate` creates it and alone connects as the owner.
+    DATABASE_URL: postgresql+psycopg://app_service:${DB_SERVICE_PASSWORD:?set DB_SERVICE_PASSWORD in .env}@db:5432/app
+    CALL_PROVIDER: ${CALL_PROVIDER:-simulator}
+    SCREENING_BACKEND: ${SCREENING_BACKEND:-real}
+    T_MET: ${T_MET:-0.85}
+    T_PARTIAL: ${T_PARTIAL:-0.64}
+    SIM_ALWAYS_OPEN: ${SIM_ALWAYS_OPEN:-false}
+    SIM_RETRY_SECONDS: ${SIM_RETRY_SECONDS:-20}
+    SIM_RESULT_SECONDS: ${SIM_RESULT_SECONDS:-8}
+    SIM_NO_RESULT_SECONDS: ${SIM_NO_RESULT_SECONDS:-60}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+# Given only to the processes that receive or place calls; the processor never sees them.
+x-calling: &calling
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+  WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+  SARVAM_BASE_URL: ${SARVAM_BASE_URL:-https://apps.sarvam.ai}
+  SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+  SARVAM_ORG_ID: ${SARVAM_ORG_ID:-}
+  SARVAM_WORKSPACE_ID: ${SARVAM_WORKSPACE_ID:-}
+  SARVAM_APP_ID: ${SARVAM_APP_ID:-}
+  SARVAM_APP_VERSION: ${SARVAM_APP_VERSION:-}
+  SARVAM_CONNECTION_ID: ${SARVAM_CONNECTION_ID:-}
+  SARVAM_AGENT_NUMBER: ${SARVAM_AGENT_NUMBER:-}
+  API_INTERNAL_URL: http://api:8000
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: app
+    volumes: [dbdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    image: screening-backend
+    build: ./backend
+    command: sh -c "alembic upgrade head && python -m app.dbrole && python -m app.seed"
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
+      DB_SERVICE_PASSWORD: ${DB_SERVICE_PASSWORD:?set DB_SERVICE_PASSWORD in .env}
+      SEED_USERS: ${SEED_USERS:?set SEED_USERS in .env}
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: [*env, *calling]
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [files:/data/files]
+    networks: [internal, edge]
+
+  processor:
+    <<: *app
+    command: python -m app.processor
+    volumes: [files:/data/files]
+    networks: [internal]
+
+  dialer:
+    <<: *app
+    command: python -m app.dialer
+    environment:
+      <<: [*env, *calling]
+    networks: [internal, edge]
+
+  web:
+    build:
+      context: ./web
+      args:
+        API_PROXY_TARGET: http://api:8000
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [edge]
+    depends_on: [api]
+    restart: unless-stopped
+
+networks:
+  internal:
+    internal: true
+  edge: {}
+
+volumes:
+  dbdata:
+  files:

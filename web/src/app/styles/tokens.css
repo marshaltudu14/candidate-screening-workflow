@@ -1,0 +1,17 @@
+/* Light only. Neutral greys, black actions; colour is kept for status dots, icons and charts. */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;        --surface: #FFFFFF;     --surface-2: #F3F3F3;
+  --line: #E5E5E5;      --line-strong: #8A8A8A;
+  --text: #171717;      --text-2: #595959;
+  --action: #000000;    --on-action: #FFFFFF;   --action-hover: #2E2E2E;
+  --signal: #F25C05;    --on-signal: #000000;
+  --good-fg: #15803D;
+  --stop-fg: #C81E1E;   --on-stop: #FFFFFF;
+  --bar: #525252;       --track-empty: #E5E5E5;
+  --scrim: rgb(0 0 0 / .4);
+}
+a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+input, select, textarea { accent-color: var(--action); }
+::selection { background: var(--signal); color: var(--on-signal); }

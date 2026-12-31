@@ -1,0 +1,90 @@
+@import "tailwindcss";
+/* In the base layer, or its link rule would beat button and utility classes. */
+@import "./styles/tokens.css" layer(base);
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-signal: var(--signal);
+  --color-good-fg: var(--good-fg);
+  --color-stop-fg: var(--stop-fg);
+  --font-sans: var(--font-latin), var(--font-devanagari), system-ui, sans-serif;
+}
+
+/* Element rules sit in the base layer so utilities can still override them. */
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 20px; caret-color: var(--action); }
+  h1 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; }
+  h2 { font-size: 15px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  h3 { font-weight: 600; }
+  /* Browsers paint autofilled fields pale blue unless covered. */
+  input:-webkit-autofill, select:-webkit-autofill, textarea:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    box-shadow: 0 0 0 100px var(--surface) inset;
+  }
+}
+
+/* Where the browser allows it, draw the option list ourselves: its own highlight is blue. */
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select::picker(select) { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  option { padding: 8px; border-radius: 6px; min-height: 36px; }
+  option:hover, option:focus { background: var(--surface-2); color: var(--text); }
+  option:checked { font-weight: 600; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color .12s;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--action); border-color: var(--action); color: var(--on-action); }
+  .btn-primary:hover { background: var(--action-hover); }
+  .btn-danger { background: var(--stop-fg); border-color: var(--stop-fg); color: var(--on-stop); }
+  .btn-danger:hover { background: var(--stop-fg); text-decoration: underline; }
+  .btn:disabled { background: var(--surface-2); border-color: var(--line); color: var(--text-2); cursor: default; }
+  .input {
+    width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--text); font-size: 16px;
+  }
+  .input[aria-invalid="true"], .input:has([aria-invalid="true"]) { border-color: var(--stop-fg); }
+  .input:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+  .check { width: 20px; height: 20px; flex: none; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .pill {
+    display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text-2); text-decoration: none; cursor: pointer;
+  }
+  .pill:hover { background: var(--surface-2); color: var(--text); }
+  .pill[aria-current="page"], .pill[aria-pressed="true"] {
+    background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600;
+  }
+  .label { font-size: 12px; line-height: 16px; font-weight: 600; }
+  .muted { color: var(--text-2); }
+  .reading { font-size: 16px; line-height: 26px; }
+  .row:hover { background: var(--surface-2); }
+  .skeleton { background: var(--surface-2); border-radius: 8px; }
+  /* A row that scrolls sideways by touch, without the browser's scrollbar under it. */
+  .scroll-row { scrollbar-width: none; }
+  .scroll-row::-webkit-scrollbar { display: none; }
+  @media (min-width: 640px) { .input { font-size: 14px; } }
+  @media (min-width: 1024px) { .btn, .input { min-height: 36px; } .pill { min-height: 32px; } }
+}
+
+dialog { color: var(--text); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+dialog::backdrop { background: var(--scrim); }
+
+.chip-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+@keyframes pulse-dot { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .chip-dot { animation: none; } }

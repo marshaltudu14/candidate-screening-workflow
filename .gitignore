@@ -1,0 +1,26 @@
+node_modules/
+.next/
+out/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+data/
+models/
+.marshal/private/
+.marshal/work/
+proposal/
+.pytest_cache/
+*.tsbuildinfo
+
+*.egg-info/
+.ruff_cache/
+
+# Internal working notes, never published
+.marshal/
+
+# Written by the Next.js tooling
+web/AGENTS.md
+web/CLAUDE.md
